@@ -1,4 +1,6 @@
 # Tasks
+- [ ] Apply the Liquid Glass design tokens and a shared five-destination navigation shell.
+- [ ] Redesign Home around the goal ring, subject rings, countdown, college target, tasks, and requested quick actions without changing existing tracking rules.
 - [ ] First expand JEE Main PYQs using matched official papers/final keys; import and verify each batch before proceeding.
 - [ ] Then expand JEE Advanced PYQs using matched official papers/final keys; import and verify each batch.
 - [ ] After JEE Main and Advanced, expand NEET PYQs using matched official papers/final keys; report remaining coverage honestly.
