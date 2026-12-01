@@ -43,6 +43,13 @@
       "when": 1793669460324,
       "tag": "0005_toppers_mindset",
       "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1796095359395,
+      "tag": "0006_restrict_pyq_chapters_to_verified_content",
+      "breakpoints": true
     }
   ]
 }
