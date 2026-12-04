@@ -384,3 +384,98 @@
 .theme-claude input[type="range"] {
   accent-color: var(--primary);
 }
+
+/* ── Warm Dusk glass theme ────────────────────────────────────────────── */
+.theme-warm-dusk {
+  --radius: 1.25rem;
+  --background: oklch(0.37 0.065 55);
+  --surface: oklch(0.31 0.06 50);
+  --surface-elevated: oklch(0.37 0.07 55);
+  --foreground: oklch(0.96 0.018 80);
+  --card: oklch(0.31 0.06 50);
+  --card-foreground: oklch(0.96 0.018 80);
+  --popover: oklch(0.31 0.06 50);
+  --popover-foreground: oklch(0.96 0.018 80);
+  --primary: oklch(0.82 0.095 71);
+  --primary-foreground: oklch(0.25 0.035 49);
+  --secondary: oklch(0.44 0.065 58);
+  --secondary-foreground: oklch(0.96 0.018 80);
+  --muted: oklch(0.4 0.055 54);
+  --muted-foreground: oklch(0.82 0.035 75);
+  --accent: oklch(0.47 0.075 61);
+  --accent-foreground: oklch(0.97 0.018 80);
+  --destructive: oklch(0.7 0.16 27);
+  --destructive-foreground: oklch(0.98 0 0);
+  --border: oklch(1 0 0 / 14%);
+  --input: oklch(1 0 0 / 16%);
+  --ring: oklch(0.82 0.095 71);
+  --ios-blue: oklch(0.82 0.11 68);
+  --ios-mint: oklch(0.79 0.105 157);
+  --ios-indigo: oklch(0.76 0.105 30);
+  --ios-green: oklch(0.8 0.12 145);
+  --ios-orange: oklch(0.83 0.12 63);
+  --ios-red: oklch(0.74 0.15 29);
+  --ios-yellow: oklch(0.88 0.11 83);
+  --font-sans: "Inter Tight", -apple-system, BlinkMacSystemFont, "Helvetica Neue", Arial, sans-serif;
+}
+
+.theme-warm-dusk body {
+  background-image: linear-gradient(
+    155deg,
+    oklch(0.56 0.075 76) 0%,
+    oklch(0.46 0.085 64) 42%,
+    oklch(0.29 0.065 48) 100%
+  );
+  background-attachment: fixed;
+}
+
+.dark.theme-warm-dusk {
+  --background: oklch(0.24 0.04 49);
+  --surface: oklch(0.25 0.045 49);
+  --surface-elevated: oklch(0.31 0.055 52);
+  --card: oklch(0.25 0.045 49);
+  --card-foreground: oklch(0.96 0.018 80);
+  --popover: oklch(0.27 0.05 50);
+  --popover-foreground: oklch(0.96 0.018 80);
+  --primary: oklch(0.82 0.105 68);
+  --primary-foreground: oklch(0.21 0.03 48);
+  --secondary: oklch(0.34 0.05 51);
+  --secondary-foreground: oklch(0.96 0.018 80);
+  --muted: oklch(0.3 0.045 50);
+  --muted-foreground: oklch(0.8 0.035 74);
+  --accent: oklch(0.37 0.06 54);
+  --accent-foreground: oklch(0.96 0.018 80);
+  --border: oklch(1 0 0 / 12%);
+  --input: oklch(1 0 0 / 14%);
+  --ring: oklch(0.82 0.105 68);
+}
+
+.dark.theme-warm-dusk body {
+  background-image: linear-gradient(
+    155deg,
+    oklch(0.42 0.075 68) 0%,
+    oklch(0.31 0.06 55) 44%,
+    oklch(0.19 0.035 46) 100%
+  );
+}
+
+.theme-warm-dusk .glass,
+.theme-warm-dusk .glass-strong {
+  background: color-mix(in oklab, var(--surface) 78%, transparent);
+  backdrop-filter: saturate(145%) blur(22px);
+  border: 1px solid color-mix(in oklab, white 15%, transparent);
+  box-shadow:
+    inset 0 1px 0 color-mix(in oklab, white 16%, transparent),
+    0 14px 36px -20px color-mix(in oklab, black 65%, transparent);
+}
+
+.theme-warm-dusk .bg-primary,
+.theme-warm-dusk [class*="bg-primary"]:not([class*="/"]) {
+  box-shadow:
+    inset 0 1px 0 color-mix(in oklab, white 18%, transparent),
+    0 4px 14px -8px color-mix(in oklab, var(--primary) 55%, transparent);
+}
+
+.theme-warm-dusk .mesh-bg {
+  display: none;
+}

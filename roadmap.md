@@ -1,6 +1,7 @@
 # Tasks
-- [ ] Apply the Liquid Glass design tokens and a shared five-destination navigation shell.
-- [ ] Redesign Home around the goal ring, subject rings, countdown, college target, tasks, and requested quick actions without changing existing tracking rules.
+- [ ] Keep the original blue Liquid Glass theme as default and add a persistent Warm Dusk option in Settings.
+- [ ] Redesign Home to match the attached Warm Dusk layout: focus timer ring, target checklist, three subject rings, next mock test, and quick actions; preserve all existing features and tracking rules.
+- [ ] Verify Home logging/reset flows, focus timer, theme switching and persistence on mobile and desktop.
 - [ ] First expand JEE Main PYQs using matched official papers/final keys; import and verify each batch before proceeding.
 - [ ] Then expand JEE Advanced PYQs using matched official papers/final keys; import and verify each batch.
 - [ ] After JEE Main and Advanced, expand NEET PYQs using matched official papers/final keys; report remaining coverage honestly.

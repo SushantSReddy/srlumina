@@ -2,12 +2,13 @@ import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
-import { Plus, RotateCcw, Trophy, BookOpen, ChevronRight, Sparkles } from "lucide-react";
+import { CalendarDays, ChevronRight, Play, Plus, RotateCcw, Trophy, BookOpen, Sparkles } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { toast } from "sonner";
 import { getProfile, getTodaySummary, resetToday } from "@/lib/tracker.functions";
 import { BottomNav } from "@/components/tracker/BottomNav";
 import { SubjectRings } from "@/components/tracker/SubjectRings";
+import { FocusSessionCard, useFocusTimer } from "@/components/tracker/FocusSessionCard";
 import { DailyQuote } from "@/components/tracker/DailyQuote";
 
 import { LogSheet, type SubjectMeta } from "@/components/tracker/LogSheet";
@@ -21,10 +22,19 @@ import {
   DreamCollegeShowcase,
 } from "@/components/tracker/DreamCollege";
 import type { Stream } from "@/lib/exam-dates";
+import { listTasks, type Task } from "@/lib/tasks.functions";
+import { isoDay } from "@/components/tracker/tasks/util";
 
 export const Route = createFileRoute("/_authenticated/home")({
   component: Home,
-  head: () => ({ meta: [{ title: "Today — SR Lumina" }, { name: "description", content: "Log today's solved questions and keep your JEE/NEET study streak alive." }, { property: "og:title", content: "Today — SR Lumina" }, { property: "og:description", content: "Log today's solved questions and keep your streak alive." }] }),
+  head: () => ({ meta: [
+    { title: "Today — SR Lumina" },
+    { name: "description", content: "Log today's solved questions and keep your JEE/NEET study streak alive." },
+    { property: "og:title", content: "Today — SR Lumina" },
+    { property: "og:description", content: "Log today's solved questions and keep your streak alive." },
+    { property: "og:type", content: "website" },
+    { name: "twitter:card", content: "summary_large_image" },
+  ] }),
 });
 
 const JEE_SUBJECTS: SubjectMeta[] = [
@@ -42,9 +52,12 @@ function Home() {
   const navigate = useNavigate();
   const getProfileFn = useServerFn(getProfile);
   const getTodayFn = useServerFn(getTodaySummary);
+  const listTasksFn = useServerFn(listTasks);
 
   const profileQ = useQuery({ queryKey: ["profile"], queryFn: () => getProfileFn() });
   const todayQ = useQuery({ queryKey: ["today"], queryFn: () => getTodayFn() });
+  const tasksQ = useQuery({ queryKey: ["tasks"], queryFn: () => listTasksFn() });
+  const focusTimer = useFocusTimer();
   const qc = useQueryClient();
   const resetFn = useServerFn(resetToday);
   const resetMut = useMutation({
@@ -77,6 +90,7 @@ function Home() {
   }, [profileQ.data, navigate]);
 
   const [active, setActive] = useState<SubjectMeta | null>(null);
+  const [showSubjectPicker, setShowSubjectPicker] = useState(false);
 
   const subjects = profileQ.data?.stream === "neet" ? NEET_SUBJECTS : JEE_SUBJECTS;
 
@@ -96,107 +110,127 @@ function Home() {
   const year = profileQ.data?.target_year ?? null;
 
   return (
-    <div className="min-h-dvh pb-28 relative">
+    <div className="relative min-h-dvh pb-28">
       <MeshBackground />
-
       <TopHeader />
 
-      {/* Dream college name */}
-      <section className="px-4 mt-4">
+      <section className="mx-auto mt-1 max-w-3xl px-4">
         <DreamCollegeBanner />
       </section>
 
-      {/* Exam countdown */}
       {stream && year && (
-        <section className="px-4">
+        <section className="mx-auto mt-3 max-w-3xl px-4">
           <ExamCountdown stream={stream} year={year} classLevel={profileQ.data?.class_level} />
         </section>
       )}
 
-      {/* Per-subject rings */}
-      <section className="pt-6">
+      <main className="mx-auto mt-4 max-w-3xl space-y-4 px-4 pb-8">
+        <div className="grid grid-cols-[minmax(0,0.92fr)_minmax(0,1.08fr)] gap-3 max-[360px]:grid-cols-1">
+          <FocusSessionCard timer={focusTimer} />
+          <TodayTasksCard />
+        </div>
+
         <SubjectRings
           subjects={subjects}
           totals={(todayQ.data?.totals as Record<string, number>) ?? {}}
+          total={total}
+          dailyGoal={goal}
           perSubjectGoal={Math.max(1, Math.ceil(goal / subjects.length))}
           onPick={setActive}
           onReset={handleResetSubject}
           resettingId={resetMut.isPending ? (resetMut.variables ?? null) : null}
         />
-        <p className="mt-4 text-center text-sm text-muted-foreground">
-          {total >= goal
-            ? "Daily goal hit — keep going."
-            : `${total} of ${goal} today · ${goal - total} to go`}
-        </p>
-        <div className="mt-3 flex justify-center">
-          <button
+        <div className="flex justify-end">
+          <Button
             type="button"
+            variant="ghost"
+            size="sm"
             onClick={handleReset}
             disabled={resetMut.isPending || total === 0}
-            className="glass rounded-full px-4 py-1.5 text-xs font-medium text-muted-foreground flex items-center gap-1.5 tap active:tap-active disabled:opacity-40"
+            className="h-8 rounded-full px-3 text-xs text-muted-foreground"
           >
             <RotateCcw className="h-3.5 w-3.5" />
             {resetMut.isPending ? "Resetting…" : "Reset today"}
-          </button>
+          </Button>
         </div>
-      </section>
 
-      {/* Today's tasks */}
-      <section className="px-4 mt-6">
-        <Button asChild variant="outline" className="w-full h-auto glass rounded-2xl p-4 justify-start whitespace-normal">
-          <Link to="/pyq"><BookOpen className="h-5 w-5 text-primary" /><span className="flex-1 text-left"><span className="block font-semibold">PYQ practice</span><span className="block text-xs text-muted-foreground mt-1">JEE Main · JEE Advanced · NEET</span></span><ChevronRight /></Link>
-        </Button>
-      </section>
+        <UpNextMockCard tasks={tasksQ.data ?? []} />
 
-      {/* Topper's Mindset */}
-      <section className="px-4 mt-3">
-        <Button asChild variant="outline" className="w-full h-auto glass rounded-2xl p-4 justify-start whitespace-normal">
-          <Link to="/mindset"><Sparkles className="h-5 w-5 text-primary" /><span className="flex-1 text-left"><span className="block font-semibold">Topper's Mindset</span><span className="block text-xs text-muted-foreground mt-1">Principles · Daily OS · 7-day challenge · Mistake notebook</span></span><ChevronRight /></Link>
-        </Button>
-      </section>
-      <section className="px-4 mt-6">
-        <TodayTasksCard />
-      </section>
-
-      <section className="px-4 mt-4">
-        <Link to="/friends" className="glass rounded-2xl p-4 flex items-center gap-3 active:scale-[.98] transition-transform">
-          <Trophy className="h-5 w-5 text-primary" />
-          <span className="flex-1 font-semibold">Friends ranking</span>
-          <span className="text-xs text-muted-foreground">See who's ahead →</span>
-        </Link>
-      </section>
-
-      {/* Daily quote */}
-      <section className="px-4 mt-6">
-        <DailyQuote />
-      </section>
-
-      {/* Log CTAs */}
-      <section className="px-4 mt-4 space-y-2.5">
-        {subjects.map((s, i) => (
-          <button
-            key={s.id}
+        <section aria-label="Quick actions" className="grid grid-cols-2 gap-3">
+          <Button
             type="button"
-            onClick={() => setActive(s)}
-            className="w-full glass rounded-2xl px-4 py-3 flex items-center gap-3 tap active:tap-active text-left spring-in"
-            style={{ animationDelay: `${i * 60}ms` }}
+            variant="outline"
+            onClick={() => setShowSubjectPicker((visible) => !visible)}
+            aria-expanded={showSubjectPicker}
+            className="glass h-12 rounded-full px-3 text-xs font-semibold"
           >
-            <span className="h-2.5 w-2.5 rounded-full" style={{ background: s.color }} />
-            <span className="flex-1 text-sm font-medium">Log {s.label}</span>
-            <span
-              className="h-8 w-8 rounded-full flex items-center justify-center text-white"
-              style={{ background: s.color }}
-            >
-              <Plus className="h-4 w-4" strokeWidth={2.6} />
-            </span>
-          </button>
-        ))}
-      </section>
+            <Plus className="h-4 w-4" /> Log Questions
+          </Button>
+          <Button
+            type="button"
+            variant="outline"
+            onClick={focusTimer.start}
+            disabled={focusTimer.isRunning}
+            className="glass h-12 rounded-full px-3 text-xs font-semibold"
+          >
+            <Play className="h-4 w-4" />
+            {focusTimer.isRunning ? "Timer Running" : focusTimer.remainingSeconds < focusTimer.durationSeconds ? "Resume Timer" : "Start Timer"}
+          </Button>
+        </section>
 
-      {/* Dream college image */}
-      <section className="px-4 mt-4">
+        {showSubjectPicker && (
+          <section className="glass rounded-2xl p-3" aria-label="Choose a subject to log">
+            <div className="grid grid-cols-3 gap-2">
+              {subjects.map((subject) => (
+                <Button
+                  key={subject.id}
+                  type="button"
+                  variant="secondary"
+                  onClick={() => { setActive(subject); setShowSubjectPicker(false); }}
+                  className="h-10 min-w-0 rounded-xl px-2 text-xs"
+                >
+                  <span className="h-2 w-2 shrink-0 rounded-full" style={{ background: subject.color }} />
+                  <span className="truncate">{subject.label}</span>
+                </Button>
+              ))}
+            </div>
+          </section>
+        )}
+
+        <div className="grid gap-3 sm:grid-cols-2">
+          <Button asChild variant="outline" className="glass h-auto min-h-16 justify-start rounded-2xl p-4 text-left whitespace-normal">
+            <Link to="/pyq">
+              <BookOpen className="h-5 w-5 shrink-0 text-primary" />
+              <span className="min-w-0 flex-1">
+                <span className="block font-semibold">PYQ practice</span>
+                <span className="mt-1 block text-xs text-muted-foreground">JEE Main · JEE Advanced · NEET</span>
+              </span>
+              <ChevronRight />
+            </Link>
+          </Button>
+          <Button asChild variant="outline" className="glass h-auto min-h-16 justify-start rounded-2xl p-4 text-left whitespace-normal">
+            <Link to="/mindset">
+              <Sparkles className="h-5 w-5 shrink-0 text-primary" />
+              <span className="min-w-0 flex-1">
+                <span className="block font-semibold">Topper's Mindset</span>
+                <span className="mt-1 block text-xs text-muted-foreground">Principles · Daily OS · 7-day challenge</span>
+              </span>
+              <ChevronRight />
+            </Link>
+          </Button>
+          <Button asChild variant="outline" className="glass h-auto min-h-14 justify-start rounded-2xl p-4 text-left whitespace-normal sm:col-span-2">
+            <Link to="/friends">
+              <Trophy className="h-5 w-5 shrink-0 text-primary" />
+              <span className="min-w-0 flex-1 font-semibold">Friends ranking</span>
+              <span className="text-xs text-muted-foreground">See who's ahead</span>
+              <ChevronRight />
+            </Link>
+          </Button>
+        </div>
+
+        <DailyQuote />
         <DreamCollegeShowcase />
-      </section>
+      </main>
 
       <LogSheet
         open={!!active}
@@ -208,5 +242,63 @@ function Home() {
       <Footer className="mt-8" />
       <BottomNav />
     </div>
+  );
+}
+
+function nextMockTask(tasks: Task[]) {
+  const today = isoDay();
+  const candidates = tasks
+    .filter((task) => /mock|test/i.test(task.title) && !task.completed_at && (!task.due_on || task.due_on >= today))
+    .sort((a, b) => {
+      const dateOrder = (a.due_on ?? "9999-12-31").localeCompare(b.due_on ?? "9999-12-31");
+      if (dateOrder !== 0) return dateOrder;
+      return (a.due_time ?? "99:99").localeCompare(b.due_time ?? "99:99");
+    });
+  return candidates[0] ?? null;
+}
+
+function formatTaskDate(day: string) {
+  const date = new Date(`${day}T12:00:00`);
+  if (Number.isNaN(date.getTime())) return day;
+  return new Intl.DateTimeFormat(undefined, { weekday: "short", month: "short", day: "numeric" }).format(date);
+}
+
+function UpNextMockCard({ tasks }: { tasks: Task[] }) {
+  const task = nextMockTask(tasks);
+
+  return (
+    <section className="glass rounded-[1.75rem] p-4">
+      <div className="flex items-center justify-between gap-3">
+        <h2 className="text-sm font-semibold">Up Next</h2>
+        <span className="text-[11px] text-muted-foreground">Mock test</span>
+      </div>
+      {task ? (
+        <div className="mt-3 flex min-w-0 items-center gap-3 rounded-2xl bg-foreground/5 p-3">
+          <div className="flex w-12 shrink-0 flex-col items-center border-r border-border pr-3">
+            <CalendarDays className="mb-1 h-4 w-4 text-primary" />
+            <span className="text-[10px] text-muted-foreground">{task.due_on ? formatTaskDate(task.due_on) : "Date unset"}</span>
+          </div>
+          <div className="min-w-0 flex-1">
+            <p className="break-words text-sm font-semibold">{task.title}</p>
+            <p className="mt-1 text-xs text-muted-foreground">
+              {task.due_time ? `${task.due_time} · ` : ""}Scheduled in Tasks
+            </p>
+          </div>
+          <Button asChild type="button" variant="ghost" size="icon" className="h-8 w-8 shrink-0 rounded-full">
+            <Link to="/tasks" aria-label="View scheduled mock test"><ChevronRight /></Link>
+          </Button>
+        </div>
+      ) : (
+        <div className="mt-3 flex items-center justify-between gap-3 rounded-2xl bg-foreground/5 p-3">
+          <div className="min-w-0">
+            <p className="text-sm font-medium">No mock test scheduled</p>
+            <p className="mt-1 text-xs text-muted-foreground">Add a test task when you're ready.</p>
+          </div>
+          <Button asChild type="button" variant="ghost" size="sm" className="shrink-0 rounded-full px-2 text-xs">
+            <Link to="/tasks">Plan <ChevronRight /></Link>
+          </Button>
+        </div>
+      )}
+    </section>
   );
 }

@@ -103,10 +103,10 @@ function RootComponent() {
       const stored = localStorage.getItem("theme");
       const dark = stored ? stored === "dark" : mql.matches;
       document.documentElement.classList.toggle("dark", dark);
-      document.documentElement.classList.toggle(
-        "theme-claude",
-        localStorage.getItem("app-theme") === "claude",
-      );
+      const appTheme = localStorage.getItem("app-theme");
+      const warmDusk = appTheme === "warm-dusk" || appTheme === "claude";
+      document.documentElement.classList.toggle("theme-warm-dusk", warmDusk);
+      if (appTheme === "claude") localStorage.setItem("app-theme", "warm-dusk");
     };
     apply();
     mql.addEventListener("change", apply);

@@ -1,10 +1,12 @@
-import { useEffect, useState } from "react";
 import { RotateCcw } from "lucide-react";
+import { Button } from "@/components/ui/button";
 import type { SubjectMeta } from "@/components/tracker/LogSheet";
 
 export function SubjectRings({
   subjects,
   totals,
+  total,
+  dailyGoal,
   perSubjectGoal,
   onPick,
   onReset,
@@ -12,118 +14,124 @@ export function SubjectRings({
 }: {
   subjects: SubjectMeta[];
   totals: Record<string, number>;
+  total: number;
+  dailyGoal: number;
   perSubjectGoal: number;
   onPick: (s: SubjectMeta) => void;
   onReset?: (s: SubjectMeta) => void;
   resettingId?: string | null;
 }) {
-  return (
-    <div className="grid grid-cols-3 gap-3 px-4">
-      {subjects.map((s, i) => {
-        const value = totals[s.id] ?? 0;
-        return (
-          <div
-            key={s.id}
-            className="relative glass rounded-3xl p-4 flex flex-col items-center gap-2 spring-in"
-            style={{ animationDelay: `${i * 40}ms` }}
-          >
-            {onReset && value > 0 && (
-              <button
-                type="button"
-                onClick={(e) => { e.stopPropagation(); onReset(s); }}
-                disabled={resettingId === s.id}
-                aria-label={`Reset ${s.label}`}
-                className="absolute top-2 right-2 h-6 w-6 rounded-full flex items-center justify-center bg-foreground/[0.06] hover:bg-foreground/[0.12] text-muted-foreground hover:text-foreground tap active:tap-active disabled:opacity-40"
-              >
-                <RotateCcw className="h-3 w-3" />
-              </button>
-            )}
-            <button
-              type="button"
-              onClick={() => onPick(s)}
-              className="flex flex-col items-center gap-2 tap active:tap-active"
-            >
-              <Ring value={value} goal={perSubjectGoal} color={s.color} id={`ring-${s.id}`} />
-              <div className="text-center">
-                <div className="text-[13px] font-semibold leading-tight">{s.label}</div>
-                <div className="text-[11px] text-muted-foreground tabular-nums">
-                  {value} / {perSubjectGoal}
-                </div>
-              </div>
-            </button>
-          </div>
-        );
-      })}
-    </div>
-  );
-}
-
-function Ring({
-  value,
-  goal,
-  color,
-  id,
-  size = 84,
-}: {
-  value: number;
-  goal: number;
-  color: string;
-  id: string;
-  size?: number;
-}) {
-  const pct = Math.min(1, goal > 0 ? value / goal : 0);
-  const stroke = 8;
-  const r = (size - stroke) / 2;
-  const c = 2 * Math.PI * r;
-
-  const [display, setDisplay] = useState(value);
-  useEffect(() => {
-    let raf = 0;
-    const from = display;
-    const start = performance.now();
-    const dur = 420;
-    const tick = (t: number) => {
-      const p = Math.min(1, (t - start) / dur);
-      const eased = 1 - Math.pow(1 - p, 3);
-      setDisplay(Math.round(from + (value - from) * eased));
-      if (p < 1) raf = requestAnimationFrame(tick);
-    };
-    raf = requestAnimationFrame(tick);
-    return () => cancelAnimationFrame(raf);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [value]);
-
+  const chartSize = 160;
+  const center = chartSize / 2;
+  const radii = [70, 50, 30];
+  const goalPercent = Math.min(100, Math.round((total / Math.max(1, dailyGoal)) * 100));
 
   return (
-    <div className="relative" style={{ width: size, height: size }}>
-      <svg width={size} height={size} className="rotate-[-90deg]">
-        <circle
-          cx={size / 2}
-          cy={size / 2}
-          r={r}
-          strokeWidth={stroke}
-          fill="none"
-          stroke="color-mix(in oklab, currentColor 10%, transparent)"
-          className="text-foreground"
-        />
-        <circle
-          cx={size / 2}
-          cy={size / 2}
-          r={r}
-          strokeWidth={stroke}
-          strokeLinecap="round"
-          fill="none"
-          stroke={color}
-          strokeDasharray={c}
-          strokeDashoffset={c * (1 - pct)}
-          style={{ transition: "stroke-dashoffset 500ms cubic-bezier(0.2,0.8,0.2,1)" }}
-        />
-      </svg>
-      <div className="absolute inset-0 flex items-center justify-center">
-        <span className="text-lg font-bold tabular-nums tracking-tight" style={{ color }}>
-          {display}
-        </span>
+    <section className="glass rounded-[1.75rem] p-4">
+      <div className="flex items-start justify-between gap-3">
+        <div className="min-w-0">
+          <h2 className="text-sm font-semibold">Today's questions</h2>
+          <p className="mt-1 text-xs text-muted-foreground">
+            {total >= dailyGoal ? "Daily goal reached" : `${Math.max(0, dailyGoal - total)} to go`}
+          </p>
+        </div>
+        <p className="shrink-0 text-right text-sm font-semibold tabular-nums">
+          {total}<span className="text-muted-foreground"> / {dailyGoal} Qs</span>
+        </p>
       </div>
-    </div>
+
+      <div
+        className="mt-3 h-1.5 overflow-hidden rounded-full bg-foreground/10"
+        role="progressbar"
+        aria-label="Daily question goal"
+        aria-valuemin={0}
+        aria-valuemax={dailyGoal}
+        aria-valuenow={Math.min(total, dailyGoal)}
+      >
+        <div className="h-full rounded-full bg-primary transition-[width] duration-500" style={{ width: `${goalPercent}%` }} />
+      </div>
+
+      <div className="mt-4 grid grid-cols-[minmax(0,148px)_minmax(0,1fr)] items-center gap-3 max-[380px]:grid-cols-1">
+        <div className="relative mx-auto" style={{ width: chartSize, height: chartSize }}>
+          <svg
+            width={chartSize}
+            height={chartSize}
+            viewBox={`0 0 ${chartSize} ${chartSize}`}
+            className="rotate-[-90deg]"
+            aria-hidden="true"
+          >
+            {subjects.slice(0, 3).map((subject, index) => {
+              const radius = radii[index] ?? radii[radii.length - 1] ?? 30;
+              const circumference = 2 * Math.PI * radius;
+              const value = totals[subject.id] ?? 0;
+              const progress = Math.min(1, perSubjectGoal > 0 ? value / perSubjectGoal : 0);
+              return (
+                <g key={subject.id}>
+                  <circle
+                    cx={center}
+                    cy={center}
+                    r={radius}
+                    stroke="color-mix(in oklab, currentColor 12%, transparent)"
+                    strokeWidth={8}
+                    fill="none"
+                  />
+                  <circle
+                    cx={center}
+                    cy={center}
+                    r={radius}
+                    stroke={subject.color}
+                    strokeWidth={8}
+                    strokeLinecap="round"
+                    strokeDasharray={circumference}
+                    strokeDashoffset={circumference * (1 - progress)}
+                    fill="none"
+                    style={{ transition: "stroke-dashoffset 500ms cubic-bezier(0.2,0.8,0.2,1)" }}
+                  />
+                </g>
+              );
+            })}
+          </svg>
+          <div className="absolute inset-0 flex flex-col items-center justify-center">
+            <span className="max-w-[48px] truncate text-xs font-bold tabular-nums">{total}</span>
+            <span className="text-[9px] text-muted-foreground">today</span>
+          </div>
+        </div>
+
+        <div className="min-w-0 space-y-1">
+          {subjects.map((subject) => {
+            const value = totals[subject.id] ?? 0;
+            return (
+              <div key={subject.id} className="flex min-w-0 items-center gap-1">
+                <Button
+                  type="button"
+                  variant="ghost"
+                  onClick={() => onPick(subject)}
+                  aria-label={`Log ${subject.label} questions, ${value} of ${perSubjectGoal}`}
+                  className="h-10 min-w-0 flex-1 justify-start gap-2 rounded-xl px-2 text-left"
+                >
+                  <span className="h-2.5 w-2.5 shrink-0 rounded-full" style={{ background: subject.color }} />
+                  <span className="min-w-0 flex-1 truncate text-xs font-medium">{subject.label}</span>
+                  <span className="shrink-0 text-xs tabular-nums text-muted-foreground">{value}</span>
+                </Button>
+                {onReset && value > 0 && (
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    size="icon"
+                    onClick={() => onReset(subject)}
+                    disabled={resettingId === subject.id}
+                    title={`Reset ${subject.label}`}
+                    aria-label={`Reset ${subject.label}`}
+                    className="h-7 w-7 shrink-0 rounded-full text-muted-foreground"
+                  >
+                    <RotateCcw className="h-3 w-3" />
+                  </Button>
+                )}
+              </div>
+            );
+          })}
+        </div>
+      </div>
+    </section>
   );
 }

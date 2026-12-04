@@ -17,7 +17,14 @@ import { ThemePicker } from "@/components/tracker/ThemePicker";
 
 export const Route = createFileRoute("/_authenticated/settings")({
   component: Settings,
-  head: () => ({ meta: [{ title: "Settings — SR Lumina" }, { name: "description", content: "Manage your SR Lumina profile, daily goal, reminders and app theme." }, { property: "og:title", content: "Settings — SR Lumina" }, { property: "og:description", content: "Manage your SR Lumina profile, daily goal, reminders and app theme." }] }),
+  head: () => ({ meta: [
+    { title: "Settings — SR Lumina" },
+    { name: "description", content: "Manage your SR Lumina profile, daily goal, reminders and app theme." },
+    { property: "og:title", content: "Settings — SR Lumina" },
+    { property: "og:description", content: "Manage your SR Lumina profile, daily goal, reminders and app theme." },
+    { property: "og:type", content: "website" },
+    { name: "twitter:card", content: "summary_large_image" },
+  ] }),
 });
 
 function Settings() {
